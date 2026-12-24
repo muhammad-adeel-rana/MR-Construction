@@ -1,0 +1,169 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  SUPER_ADMIN
+  ADMIN
+  PROJECT_MANAGER
+  CONTENT_EDITOR
+  CLIENT
+}
+
+model User {
+  id          String       @id @default(cuid())
+  email       String       @unique
+  name        String       @default("")
+  phone       String       @default("")
+  active      Boolean      @default(true)
+  role        Role         @default(CLIENT)
+  created     DateTime     @default(now())
+  sessions    Session[]
+  assignments Assignment[]
+}
+
+model Session {
+  hash    String   @id
+  login   Boolean
+  expires DateTime
+  userId  String
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Limit {
+  key     String   @id
+  count   Int
+  expires DateTime
+}
+
+model Project {
+  id          String       @id @default(cuid())
+  name        String
+  status      String
+  updated     DateTime     @updatedAt
+  assignments Assignment[]
+  milestones  Milestone[]
+  events      Event[]
+  files       Asset[]
+}
+
+model Assignment {
+  projectId String
+  userId    String
+  user      User    @relation(fields: [userId], references: [id])
+  project   Project @relation(fields: [projectId], references: [id])
+
+  @@id([projectId, userId])
+  @@index([userId])
+}
+
+model Milestone {
+  id        String  @id @default(cuid())
+  projectId String
+  project   Project @relation(fields: [projectId], references: [id])
+  name      String
+  notes     String
+  start     String
+  due       String
+  completed String
+  weight    Int
+  progress  Int
+}
+
+model Event {
+  id        String   @id @default(cuid())
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id])
+  text      String
+  created   DateTime @default(now())
+
+  @@index([projectId, created])
+}
+
+model Asset {
+  id        String   @id @default(cuid())
+  projectId String?
+  project   Project? @relation(fields: [projectId], references: [id])
+  public    Boolean  @default(false)
+  title     String
+  mime      String
+  bytes     Int
+  created   DateTime @default(now())
+  leads     Lead[]
+}
+
+model Page {
+  id        String   @id @default(cuid())
+  kind      String
+  slug      String
+  title     String
+  titleUr   String
+  body      String
+  bodyUr    String
+  category  String
+  location  String
+  status    String
+  images    String
+  rank      Int
+  published Boolean
+  updated   DateTime @updatedAt
+
+  @@unique([kind, slug])
+}
+
+model Lead {
+  id      String   @id @default(cuid())
+  kind    String
+  name    String
+  email   String
+  phone   String
+  message String
+  details Json
+  assetId String?
+  asset   Asset?   @relation(fields: [assetId], references: [id])
+  status  String   @default("New")
+  created DateTime @default(now())
+  history Change[]
+
+  @@index([kind, status, created])
+}
+
+model Change {
+  id      String   @id @default(cuid())
+  leadId  String
+  lead    Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  actor   String
+  status  String
+  notes   String
+  owner   String
+  created DateTime @default(now())
+}
+
+model Rate {
+  id          String   @id @default(cuid())
+  label       String
+  effective   DateTime
+  low         Decimal  @db.Decimal(12, 2)
+  high        Decimal  @db.Decimal(12, 2)
+  contingency Decimal  @db.Decimal(5, 2)
+  marla       Decimal  @db.Decimal(7, 2)
+  design      Decimal  @db.Decimal(12, 2)
+  interior    Decimal  @db.Decimal(12, 2)
+  assumptions String
+  active      Boolean
+  created     DateTime @default(now())
+}
+
+model Audit {
+  id      String   @id @default(cuid())
+  actor   String
+  action  String
+  entity  String
+  created DateTime @default(now())
+}
